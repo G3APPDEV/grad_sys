@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Red & Yellow Multi-Subject Grading System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root{
+    --red:#d32f2f;
+    --red-dark:#b71c1c;
+    --yellow:#ffeb3b;
+    --yellow-dark:#fbc02d;
+    --panel:#fff8e1;
+    --panel2:#fff3cd;
+    --text:#222;
+    --border:#e57373;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial, Helvetica, sans-serif;background:var(--panel);color:var(--text);}
+  h1,h2,h3{color:var(--red-dark);margin:10px 0;}
+  .wrap{max-width:1150px;margin:20px auto;padding:0 12px;}
+  .card{
+    background:#fff;border:2px solid var(--border);border-radius:12px;
+    padding:18px;margin:14px 0;box-shadow:0 4px 10px rgba(0,0,0,.08);
+  }
+  .role-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:8px;}
+  .bigbtn{
+    width:220px;height:70px;font-size:18px;font-weight:700;border-radius:12px;
+    border:2px solid var(--red);background:var(--yellow);color:#111;cursor:pointer;
+    transition:.2s transform,.2s background;
+  }
+  .bigbtn:hover{transform:translateY(-2px);background:var(--yellow-dark);}
+  input,select,button,textarea{padding:10px;border-radius:8px;border:1px solid #ccc;width:100%;margin:6px 0;font-size:15px;}
+  button{border:2px solid var(--red);background:var(--yellow);color:#111;font-weight:700;cursor:pointer;transition:.2s background,.2s transform;}
+  button:hover{background:var(--yellow-dark);transform:translateY(-1px);}
+  .danger{border-color:#b00020;}
+  .danger:hover{background:#ffcdd2;}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  .row-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;}
+  .hidden{display:none !important;}
+  table{width:100%;border-collapse:collapse;margin-top:8px;background:#fffdf5;}
+  th,td{border:1px solid #ddd;padding:8px;text-align:center;}
+  th{background:var(--yellow);color:#111;}
+  tr:hover td{background:#fff8dc;}
+  .header{background:var(--yellow);border-bottom:2px solid var(--border);padding:10px 0;}
+  .brand{font-weight:800;color:var(--red-dark);}
+  .spacer{height:6px;}
+  .note{font-size:13px;color:#555;background:var(--panel2);padding:8px;border-radius:8px;border:1px dashed var(--border);}
+  .section-title{margin-top:16px;}
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="wrap">
+      <div class="brand"> GRADING SYSTEM</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- ROLE SELECT -->
+    <div id="role-select" class="card">
+      <h2>Select Role</h2>
+      <div class="role-row">
+        <button class="bigbtn" onclick="selectRole('admin')">Admin</button>
+        <button class="bigbtn" onclick="selectRole('teacher')">Teacher</button>
+        <button class="bigbtn" onclick="selectRole('student')">Student</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="note">Admin registers teachers & students, assigns subjects with teachers. Teachers enter grades. Students can only view.</div>
+    </div>
+
+    <!-- AUTH -->
+    <div id="auth" class="card hidden">
+      <h2 id="login-title">Login</h2>
+      <div class="row">
+        <input id="login-user" placeholder="Username" />
+        <input id="login-pass" type="password" placeholder="Password" />
+      </div>
+      <div class="row">
+        <button onclick="login()">Login</button>
+        <button class="danger" onclick="goBackToRole()">Back</button>
+      </div>
+
+      <!-- Admin-only tools (shown only when Admin role is chosen) -->
+      <div id="admin-only-box" class="hidden">
+        <h3>Admin Tools</h3>
+        <button onclick="showAdminRegister()">Register New Admin</button>
+        <div class="note" style="margin-top:8px;">Registered Admins (reference)</div>
+        <table id="admin-list-table"></table>
+      </div>
+    </div>
+
+    <!-- ADMIN REGISTER -->
+    <div id="admin-register" class="card hidden">
+      <h2>Register Admin</h2>
+      <div class="row">
+        <input id="reg-admin-user" placeholder="Admin Username" />
+        <input id="reg-admin-pass" type="password" placeholder="Password" />
+      </div>
+      <div class="row">
+        <button onclick="registerAdmin()">Register</button>
+        <button class="danger" onclick="cancelRegister()">Cancel</button>
+      </div>
+      <div class="note">This button is visible only on the Admin login page. Teachers/Students cannot see it.</div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="admin-dashboard" class="card hidden">
+      <h2>Admin Dashboard</h2>
+      <div class="note">Welcome, <b id="admin-name"></b></div>
+      <div class="row">
+        <button onclick="logout()">Logout</button>
+      </div>
+
+      <h3 class="section-title">Admin Accounts</h3>
+      <table id="admin-accounts-table"></table>
+
+      <h3 class="section-title">Add Teacher (with Subject)</h3>
+      <div class="row-3">
+        <input id="new-teacher-user" placeholder="Teacher Username" />
+        <input id="new-teacher-pass" type="password" placeholder="Password" />
+        <input id="new-teacher-subject" placeholder="Subject (e.g., Math)" />
+      </div>
+      <div><button onclick="addTeacher()">Add Teacher</button></div>
+
+      <h3 class="section-title">Teacher Accounts</h3>
+      <table id="teacher-accounts-table"></table>
+
+      <h3 class="section-title">Add Student</h3>
+      <div class="row">
+        <input id="new-student-user" placeholder="Student Username" />
+        <input id="new-student-pass" type="password" placeholder="Password" />
+      </div>
+      <div><button onclick="addStudent()">Add Student</button></div>
+
+      <h3 class="section-title">Student Accounts</h3>
+      <table id="student-accounts-table"></table>
+
+      <h3 class="section-title">Assign Subject to Student</h3>
+      <div class="row-4">
+        <select id="assign-student"></select>
+        <select id="assign-subject"></select>
+        <select id="assign-teacher"></select>
+        <button onclick="assignSubject()">Assign</button>
+      </div>
+      <div class="note">Pick a student, choose a subject (from available teacher subjects), then pick a teacher teaching that subject.</div>
+
+      <h3 class="section-title">All Subject Assignments</h3>
+      <table id="assignment-table"></table>
+    </div>
+
+    <!-- TEACHER DASHBOARD -->
+    <div id="teacher-dashboard" class="card hidden">
+      <h2>Teacher Dashboard</h2>
+      <div class="note">Welcome, <b id="teacher-name"></b> — Subject: <b id="teacher-subject"></b></div>
+      <div class="row">
+        <button onclick="logout()">Logout</button>
+      </div>
+
+      <h3>Update Grades (Subject-scoped)</h3>
+      <div class="row">
+        <select id="student-select"></select>
+        <div></div>
+      </div>
+
+      <div class="row">
+        <input id="quiz-input" type="number" placeholder="Quiz (1-100)" />
+        <button onclick="saveQuiz()">Save Quiz</button>
+      </div>
+      <div class="row">
+        <input id="exam-input" type="number" placeholder="Exam (1-100)" />
+        <button onclick="saveExam()">Save Exam</button>
+      </div>
+
+      <h3>My Students (Subject: <span id="tsub"></span>)</h3>
+      <table id="teacher-grade-table"></table>
+    </div>
+
+    <!-- STUDENT DASHBOARD -->
+    <div id="student-dashboard" class="card hidden">
+      <h2>Student Dashboard</h2>
+      <div class="note">Welcome, <b id="student-name"></b></div>
+      <div class="row">
+        <button onclick="logout()">Logout</button>
+      </div>
+      <h3>My Subjects, Teachers & Grades</h3>
+      <table id="student-grade-table"></table>
+    </div>
+  </div>
+
+<script>
+  // ====== DATA SCHEMA in localStorage ======
+  // users: {
+  //   adminX:   {password, role:'admin'},
+  //   teacher1: {password, role:'teacher', subject:'Math'},
+  //   student1: {password, role:'student', subjects: { 'Math':'teacher1', 'Science':'teacher2' } }
+  // }
+  //
+  // grades: {
+  //   'student1': {
+  //      'Math':    { quizzes:[{num,score}], exams:[{num,score}] },
+  //      'Science': { quizzes:[{num,score}], exams:[{num,score}] }
+  //   }
+  // }
+
+  let users  = JSON.parse(localStorage.getItem("users")  || "{}");
+  let grades = JSON.parse(localStorage.getItem("grades") || "{}");
+
+  let currentRole = "";
+  let currentUser = "";
+
+  function saveAll(){
+    localStorage.setItem("users", JSON.stringify(users));
+    localStorage.setItem("grades", JSON.stringify(grades));
+  }
+  function clearInputs(scope=document){ scope.querySelectorAll("input").forEach(i=> i.value=""); }
+
+  // Build subject options from teacher subjects
+  function uniqueTeacherSubjects(){
+    const set = new Set();
+    Object.keys(users).forEach(u=>{
+      if(users[u].role==='teacher' && users[u].subject){
+        set.add(users[u].subject);
+      }
+    });
+    return Array.from(set).sort();
+  }
+
+  // Ensure grades object path: grades[student][subject]
+  function ensureGradePath(student, subject){
+    if(!grades[student]) grades[student] = {};
+    if(!grades[student][subject]) grades[student][subject] = { quizzes:[], exams:[] };
+  }
+
+  // ====== ROLE & NAV ======
+  function selectRole(role){
+    currentRole = role;
+    document.getElementById("role-select").classList.add("hidden");
+    document.getElementById("auth").classList.remove("hidden");
+    document.getElementById("login-title").innerText = role[0].toUpperCase()+role.slice(1)+" Login";
+    if(role === "admin"){
+      document.getElementById("admin-only-box").classList.remove("hidden");
+      renderAdminListOnLogin();
+    }else{
+      document.getElementById("admin-only-box").classList.add("hidden");
+    }
+    clearInputs(document.getElementById("auth"));
+  }
+  function goBackToRole(){
+    currentRole = ""; currentUser = "";
+    document.querySelectorAll(".card").forEach(c=>c.classList.add("hidden"));
+    document.getElementById("role-select").classList.remove("hidden");
+    clearInputs(document);
+  }
+  function logout(){
+    currentRole = ""; currentUser = "";
+    document.querySelectorAll(".card").forEach(c=>c.classList.add("hidden"));
+    document.getElementById("role-select").classList.remove("hidden");
+    clearInputs(document);
+  }
+
+  // ====== AUTH ======
+  function login(){
+    const u = document.getElementById("login-user").value.trim();
+    const p = document.getElementById("login-pass").value;
+    if(!users[u] || users[u].password !== p || users[u].role !== currentRole){
+      alert("Invalid credentials"); return;
+    }
+    currentUser = u;
+    document.getElementById("auth").classList.add("hidden");
+    clearInputs(document.getElementById("auth"));
+
+    if(currentRole === "admin")   showAdminDashboard();
+    if(currentRole === "teacher") showTeacherDashboard();
+    if(currentRole === "student") showStudentDashboard();
+  }
+
+  // ====== ADMIN REGISTER (Admin login only) ======
+  function showAdminRegister(){
+    document.getElementById("auth").classList.add("hidden");
+    document.getElementById("admin-register").classList.remove("hidden");
+    clearInputs(document.getElementById("admin-register"));
+  }
+  function cancelRegister(){
+    document.getElementById("admin-register").classList.add("hidden");
+    document.getElementById("auth").classList.remove("hidden");
+    clearInputs(document.getElementById("admin-register"));
+  }
+  function registerAdmin(){
+    const u = document.getElementById("reg-admin-user").value.trim();
+    const p = document.getElementById("reg-admin-pass").value;
+    if(!u || !p){ alert("Fill all fields"); return; }
+    if(users[u]){ alert("Username already exists"); return; }
+    users[u] = { password:p, role:"admin" };
+    saveAll();
+    alert("Admin registered!");
+    cancelRegister();
+    renderAdminListOnLogin();
+  }
+  function renderAdminListOnLogin(){
+    const t = document.getElementById("admin-list-table");
+    t.innerHTML = "<tr><th>Admin Username</th></tr>";
+    Object.keys(users).forEach(u=>{
+      if(users[u].role === "admin"){ t.innerHTML += `<tr><td>${u}</td></tr>`; }
+    });
+  }
+
+  // ====== ADMIN DASHBOARD ======
+  function showAdminDashboard(){
+    document.getElementById("admin-dashboard").classList.remove("hidden");
+    document.getElementById("admin-name").innerText = currentUser;
+    renderAdminTables();
+    refreshAssignControls();
+  }
+
+  function renderAdminTables(){
+    // Admins table
+    const at = document.getElementById("admin-accounts-table");
+    at.innerHTML = "<tr><th>Username</th><th>Password</th><th>Action</th></tr>";
+    Object.keys(users).forEach(u=>{
+      if(users[u].role === "admin"){
+        const disableSelf = (u === currentUser) ? "disabled" : "";
+        at.innerHTML += `
+          <tr>
+            <td>${u}</td>
+            <td>${users[u].password}</td>
+            <td><button class="danger" ${disableSelf} onclick="deleteUser('${u}')">Delete</button></td>
+          </tr>`;
+      }
+    });
+
+    // Teachers table
+    const tt = document.getElementById("teacher-accounts-table");
+    tt.innerHTML = "<tr><th>Username</th><th>Password</th><th>Subject</th><th>Action</th></tr>";
+    Object.keys(users).forEach(u=>{
+      if(users[u].role === "teacher"){
+        tt.innerHTML += `
+          <tr>
+            <td>${u}</td>
+            <td>${users[u].password}</td>
+            <td>${users[u].subject || ''}</td>
+            <td><button class="danger" onclick="deleteUser('${u}')">Delete</button></td>
+          </tr>`;
+      }
+    });
+
+    // Students table
+    const st = document.getElementById("student-accounts-table");
+    st.innerHTML = "<tr><th>Username</th><th>Password</th><th>Subjects</th><th>Action</th></tr>";
+    Object.keys(users).forEach(u=>{
+      if(users[u].role === "student"){
+        const subjList = users[u].subjects ? Object.keys(users[u].subjects).join(", ") : "";
+        st.innerHTML += `
+          <tr>
+            <td>${u}</td>
+            <td>${users[u].password}</td>
+            <td>${subjList}</td>
+            <td><button class="danger" onclick="deleteUser('${u}')">Delete</button></td>
+          </tr>`;
+      }
+    });
+
+    // Assignments table
+    renderAssignmentTable();
+  }
+
+  function refreshAssignControls(){
+    // Students dropdown
+    const ssel = document.getElementById("assign-student");
+    ssel.innerHTML = "";
+    Object.keys(users).forEach(u=>{
+      if(users[u].role==='student'){ ssel.innerHTML += `<option value="${u}">${u}</option>`; }
+    });
+
+    // Subjects dropdown (from teacher subjects)
+    const subjSel = document.getElementById("assign-subject");
+    subjSel.innerHTML = "";
+    const subjects = uniqueTeacherSubjects();
+    subjects.forEach(sb => subjSel.innerHTML += `<option value="${sb}">${sb}</option>`);
+
+    // Teachers dropdown (filtered by subject)
+    populateAssignTeacher();
+  }
+
+  function populateAssignTeacher(){
+    const subj = document.getElementById("assign-subject").value;
+    const tsel = document.getElementById("assign-teacher");
+    tsel.innerHTML = "";
+    Object.keys(users).forEach(u=>{
+      if(users[u].role==='teacher' && users[u].subject===subj){
+        tsel.innerHTML += `<option value="${u}">${u}</option>`;
+      }
+    });
+  }
+
+  document.getElementById("assign-subject").addEventListener("change", populateAssignTeacher);
+
+  function addTeacher(){
+    const u = document.getElementById("new-teacher-user").value.trim();
+    const p = document.getElementById("new-teacher-pass").value;
+    const s = document.getElementById("new-teacher-subject").value.trim();
+    if(!u || !p || !s){ alert("Fill all fields"); return; }
+    if(users[u]){ alert("Username already exists"); return; }
+    users[u] = { password:p, role:"teacher", subject:s };
+    saveAll();
+    clearInputs(document.getElementById("admin-dashboard"));
+    renderAdminTables();
+    refreshAssignControls();
+  }
+
+  function addStudent(){
+    const u = document.getElementById("new-student-user").value.trim();
+    const p = document.getElementById("new-student-pass").value;
+    if(!u || !p){ alert("Fill all fields"); return; }
+    if(users[u]){ alert("Username already exists"); return; }
+    users[u] = { password:p, role:"student", subjects:{} };
+    saveAll();
+    clearInputs(document.getElementById("admin-dashboard"));
+    renderAdminTables();
+    refreshAssignControls();
+  }
+
+  function assignSubject(){
+    const stu = document.getElementById("assign-student").value;
+    const sub = document.getElementById("assign-subject").value;
+    const tea = document.getElementById("assign-teacher").value;
+    if(!stu || !sub || !tea){ alert("Select student, subject, and teacher"); return; }
+    if(!users[stu] || users[stu].role!=="student"){ alert("Invalid student"); return; }
+    if(!users[tea] || users[tea].role!=="teacher"){ alert("Invalid teacher"); return; }
+    if(users[tea].subject !== sub){ alert("Selected teacher does not teach this subject"); return; }
+
+    if(!users[stu].subjects) users[stu].subjects = {};
+    users[stu].subjects[sub] = tea; // assign/overwrite
+    ensureGradePath(stu, sub);
+    saveAll();
+    renderAdminTables();
+    alert("Assigned!");
+  }
+
+  function renderAssignmentTable(){
+    const t = document.getElementById("assignment-table");
+    t.innerHTML = "<tr><th>Student</th><th>Subject</th><th>Teacher</th><th>Action</th></tr>";
+    Object.keys(users).forEach(u=>{
+      if(users[u].role==='student'){
+        const subjMap = users[u].subjects || {};
+        Object.keys(subjMap).forEach(sb=>{
+          const teacher = subjMap[sb] || "(Unassigned)";
+          t.innerHTML += `
+            <tr>
+              <td>${u}</td>
+              <td>${sb}</td>
+              <td>${teacher}</td>
+              <td><button class="danger" onclick="removeAssignment('${u}','${sb}')">Remove</button></td>
+            </tr>`;
+        });
+      }
+    });
+  }
+
+  function removeAssignment(student, subject){
+    if(!confirm(`Remove subject "${subject}" for ${student}?`)) return;
+    if(users[student] && users[student].subjects && users[student].subjects[subject]){
+      delete users[student].subjects[subject];
+    }
+    // Keep grades or clear? We'll keep them so history remains.
+    saveAll();
+    renderAdminTables();
+  }
+
+  function deleteUser(username){
+    if(username === currentUser && users[username].role==="admin"){
+      alert("You cannot delete the currently logged in admin."); return;
+    }
+    if(!confirm("Delete "+username+"?")) return;
+
+    const role = users[username]?.role;
+
+    // If teacher: unassign students who had this teacher in any subject
+    if(role === 'teacher'){
+      Object.keys(users).forEach(u=>{
+        if(users[u].role==='student' && users[u].subjects){
+          Object.keys(users[u].subjects).forEach(sb=>{
+            if(users[u].subjects[sb] === username){
+              users[u].subjects[sb] = ""; // keep subject but unassigned
+            }
+          });
+        }
+      });
+    }
+
+    // If student: remove their grades entirely
+    if(role === 'student'){
+      if(grades[username]) delete grades[username];
+    }
+
+    delete users[username];
+    saveAll();
+    renderAdminTables();
+    refreshAssignControls();
+  }
+
+  // ====== TEACHER DASHBOARD ======
+  function showTeacherDashboard(){
+    const tUser = users[currentUser];
+    if(!tUser || tUser.role!=='teacher'){ alert("Invalid teacher"); goBackToRole(); return; }
+    const subject = tUser.subject || "";
+    document.getElementById("teacher-dashboard").classList.remove("hidden");
+    document.getElementById("teacher-name").innerText = currentUser;
+    document.getElementById("teacher-subject").innerText = subject;
+    document.getElementById("tsub").innerText = subject;
+    populateTeacherStudents();
+    renderTeacherGrades();
+    clearInputs(document.getElementById("teacher-dashboard"));
+  }
+
+  function populateTeacherStudents(){
+    const subject = users[currentUser].subject;
+    const sel = document.getElementById("student-select");
+    sel.innerHTML = "";
+    Object.keys(users).forEach(u=>{
+      if(users[u].role==='student' && users[u].subjects && users[u].subjects[subject]===currentUser){
+        sel.innerHTML += `<option value="${u}">${u}</option>`;
+      }
+    });
+  }
+
+  function validScore01to100(val){
+    const n = Number(val);
+    return Number.isFinite(n) && n >= 1 && n <= 100;
+  }
+
+  function saveQuiz(){
+    const s = document.getElementById("student-select").value;
+    const q = document.getElementById("quiz-input").value;
+    const subject = users[currentUser].subject;
+    if(!s){ alert("Select a student"); return; }
+    if(!validScore01to100(q)){ alert("Enter a valid Quiz grade (1-100)"); return; }
+    ensureGradePath(s, subject);
+    const arr = grades[s][subject].quizzes;
+    const nextNum = (Array.isArray(arr) ? arr.length : 0) + 1;
+    arr.push({ num: nextNum, score: Number(q) });
+    saveAll();
+    renderTeacherGrades();
+    document.getElementById("quiz-input").value = "";
+  }
+
+  function saveExam(){
+    const s = document.getElementById("student-select").value;
+    const e = document.getElementById("exam-input").value;
+    const subject = users[currentUser].subject;
+    if(!s){ alert("Select a student"); return; }
+    if(!validScore01to100(e)){ alert("Enter a valid Exam grade (1-100)"); return; }
+    ensureGradePath(s, subject);
+    const arr = grades[s][subject].exams;
+    const nextNum = (Array.isArray(arr) ? arr.length : 0) + 1;
+    arr.push({ num: nextNum, score: Number(e) });
+    saveAll();
+    renderTeacherGrades();
+    document.getElementById("exam-input").value = "";
+  }
+
+  function avgList(list){
+    if(!list || !list.length) return "-";
+    const sum = list.reduce((a,b)=> a + Number(b.score||0), 0);
+    return (sum / list.length).toFixed(2);
+  }
+  function labelList(list, prefix){
+    if(!list || !list.length) return "-";
+    return list.map(x=>`${prefix}${x.num}: ${x.score}`).join(", ");
+  }
+
+  function renderTeacherGrades(){
+    const subject = users[currentUser].subject;
+    const t = document.getElementById("teacher-grade-table");
+    t.innerHTML = "<tr><th>Student</th><th>Quiz List</th><th>Exam List</th><th>Quiz Avg</th><th>Exam Avg</th></tr>";
+    Object.keys(users).forEach(u=>{
+      if(users[u].role==='student' && users[u].subjects && users[u].subjects[subject]===currentUser){
+        ensureGradePath(u, subject);
+        const g = grades[u][subject];
+        t.innerHTML += `
+          <tr>
+            <td>${u}</td>
+            <td>${labelList(g.quizzes,'Q')}</td>
+            <td>${labelList(g.exams,'E')}</td>
+            <td>${avgList(g.quizzes)}</td>
+            <td>${avgList(g.exams)}</td>
+          </tr>`;
+      }
+    });
+  }
+
+  // ====== STUDENT DASHBOARD ======
+  function showStudentDashboard(){
+    const sUser = users[currentUser];
+    if(!sUser || sUser.role!=='student'){ alert("Invalid student"); goBackToRole(); return; }
+    document.getElementById("student-dashboard").classList.remove("hidden");
+    document.getElementById("student-name").innerText = currentUser;
+    renderStudentGrades();
+  }
+
+  function renderStudentGrades(){
+    const t = document.getElementById("student-grade-table");
+    t.innerHTML = "<tr><th>Subject</th><th>Teacher</th><th>Quiz List</th><th>Exam List</th><th>Quiz Avg</th><th>Exam Avg</th></tr>";
+    const subjMap = users[currentUser].subjects || {};
+    const subjects = Object.keys(subjMap);
+    if(subjects.length===0){
+      t.innerHTML += `<tr><td colspan="6">No subjects assigned yet.</td></tr>`;
+      return;
+    }
+    subjects.forEach(sb=>{
+      const teacher = subjMap[sb] || "(Unassigned)";
+      ensureGradePath(currentUser, sb);
+      const g = grades[currentUser][sb];
+      t.innerHTML += `
+        <tr>
+          <td>${sb}</td>
+          <td>${teacher || "(Unassigned)"}</td>
+          <td>${labelList(g.quizzes,'Q')}</td>
+          <td>${labelList(g.exams,'E')}</td>
+          <td>${avgList(g.quizzes)}</td>
+          <td>${avgList(g.exams)}</td>
+        </tr>`;
+    });
+  }
+</script>
+</body>
+</html>
